@@ -63,3 +63,29 @@ class HiddenLayer:
         self.dW = self.inputs.T @ dZ / m
         self.db = np.sum(dZ, axis=0, keepdims=True) / m
         return dZ @ self.weights.T
+
+
+class OutputLayer:
+    def __init__(self, n_in, n_out=10):
+        self.n_in = n_in
+        self.neurons = n_out
+        self.activation_function = Softmax()
+
+        self.weights = np.random.randn(n_in, n_out)
+        self.biases = np.zeros((1, n_out))
+
+        self.inputs = None
+        self.dW = None
+        self.db = None
+
+    def forward(self, inputs):
+        self.inputs = inputs
+        Z = inputs @ self.weights + self.biases
+        return self.activation_function.forward(Z)
+
+    def backward(self, grad_output):
+        m = self.inputs.shape[0]
+        dZ = self.activation_function.backward(grad_output)
+        self.dW = self.inputs.T @ dZ / m
+        self.db = np.sum(dZ, axis=0, keepdims=True) / m
+        return dZ @ self.weights.T
