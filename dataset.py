@@ -2,7 +2,7 @@ from tensorflow.keras.datasets import mnist
 from tensorflow.keras.utils import to_categorical
 import matplotlib.pyplot as plt
 
-"""Data os already splited 60k sample for training and 10k sample for testing """
+"""Data is already splited 60k sample for training and 10k sample for testing """
 class Dataset:
     def __init__(self):
         (self.X_train, self.y_train), (self.X_test, self.y_test) = mnist.load_data()
