@@ -51,3 +51,15 @@ class HiddenLayer:
         self.inputs = None
         self.dW = None
         self.db = None
+
+    def forward(self, inputs):
+        self.inputs = inputs
+        Z = inputs @ self.weights + self.biases
+        return self.activation_function.forward(Z)
+
+    def backward(self, grad_output):
+        m = self.inputs.shape[0]
+        dZ = self.activation_function.backward(grad_output)
+        self.dW = self.inputs.T @ dZ / m
+        self.db = np.sum(dZ, axis=0, keepdims=True) / m
+        return dZ @ self.weights.T
