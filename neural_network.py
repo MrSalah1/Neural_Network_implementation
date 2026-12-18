@@ -39,6 +39,12 @@ class Softmax(ActivationFunction):
         return self.out * (grad_output - dot)
 
 
+class CategoricalCrossEntropy:
+    def forward(self, y_true, y_pred):
+        y_pred = np.clip(y_pred, 1e-15, 1 - 1e-15)
+        return -np.mean(np.sum(y_true * np.log(y_pred), axis=1))
+
+
 class HiddenLayer:
     def __init__(self, n_in, n_out, activation_function):
         self.n_in = n_in
@@ -83,9 +89,49 @@ class OutputLayer:
         Z = inputs @ self.weights + self.biases
         return self.activation_function.forward(Z)
 
-    def backward(self, grad_output):
+    def backward(self, y_true):
         m = self.inputs.shape[0]
-        dZ = self.activation_function.backward(grad_output)
+        dZ = self.activation_function.out - y_true
         self.dW = self.inputs.T @ dZ / m
         self.db = np.sum(dZ, axis=0, keepdims=True) / m
         return dZ @ self.weights.T
+
+
+class NeuralNetwork:
+    def __init__(self, input_size, hidden_layers, neurons_per_layer, activation_function):
+        if len(neurons_per_layer) != hidden_layers:
+            raise ValueError("Number of entries in neurons_per_layer must match hidden_layers")
+
+        if any(neurons <= 0 for neurons in neurons_per_layer):
+            raise ValueError("Each hidden layer must have a positive number of neurons")
+
+        if activation_function == "sigmoid":
+            activation_class = Sigmoid
+        elif activation_function == "relu":
+            activation_class = ReLU
+        else:
+            raise ValueError("activation_function must be 'sigmoid' or 'relu'")
+
+        self.hidden_layers = []
+        previous_size = input_size
+
+        for neurons in neurons_per_layer:
+            activation = activation_class()
+            layer = HiddenLayer(previous_size, neurons, activation)
+            self.hidden_layers.append(layer)
+            previous_size = neurons
+
+        self.output_layer = OutputLayer(previous_size, 10)
+        self.loss_function = CategoricalCrossEntropy()
+
+    def forward(self, X):
+        out = X
+        for layer in self.hidden_layers:
+            out = layer.forward(out)
+        return self.output_layer.forward(out)
+
+    def backward(self, y_true):
+        grad = self.output_layer.backward(y_true)
+        for layer in reversed(self.hidden_layers):
+            grad = layer.backward(grad)
+
