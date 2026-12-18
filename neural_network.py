@@ -135,3 +135,10 @@ class NeuralNetwork:
         for layer in reversed(self.hidden_layers):
             grad = layer.backward(grad)
 
+    def update_parameters(self, learning_rate):
+        for layer in self.hidden_layers:
+            layer.weights -= learning_rate * layer.dW
+            layer.biases -= learning_rate * layer.db
+
+        self.output_layer.weights -= learning_rate * self.output_layer.dW
+        self.output_layer.biases -= learning_rate * self.output_layer.db
