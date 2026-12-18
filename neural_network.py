@@ -142,3 +142,45 @@ class NeuralNetwork:
 
         self.output_layer.weights -= learning_rate * self.output_layer.dW
         self.output_layer.biases -= learning_rate * self.output_layer.db
+
+    def fit(self, X_train, y_train, X_val, y_val,
+            epochs, batch_size, learning_rate):
+        for epoch in range(epochs):
+            indices = np.random.permutation(X_train.shape[0])
+            X_shuffled = X_train[indices]
+            y_shuffled = y_train[indices]
+
+            epoch_loss = 0.0
+            for start in range(0, X_shuffled.shape[0], batch_size):
+                end = start + batch_size
+                X_batch = X_shuffled[start:end]
+                y_batch = y_shuffled[start:end]
+
+                y_pred = self.forward(X_batch)
+                batch_loss = self.loss_function.forward(y_batch, y_pred)
+                self.backward(y_batch)
+                self.update_parameters(learning_rate)
+
+                epoch_loss += batch_loss * X_batch.shape[0]
+
+            train_loss = epoch_loss / X_train.shape[0]
+
+            val_pred = self.forward(X_val)
+            val_loss = self.loss_function.forward(y_val, val_pred)
+            val_accuracy = np.mean(np.argmax(val_pred, axis=1) == np.argmax(y_val, axis=1))
+
+            print(f"Epoch {epoch + 1}/{epochs} - train_loss: {train_loss:.4f} - val_loss: {val_loss:.4f} - val_accuracy: {val_accuracy:.4f}")
+
+    def predict(self, X):
+        predictions = self.forward(X)
+        return np.argmax(predictions, axis=1)
+
+    def evaluate(self, X_test, y_test):
+        y_pred = self.forward(X_test)
+        test_loss = self.loss_function.forward(y_test, y_pred)
+        predicted_classes = np.argmax(y_pred, axis=1)
+        actual_classes = np.argmax(y_test, axis=1)
+        test_accuracy = np.mean(predicted_classes == actual_classes)
+
+        print(f"Test loss: {test_loss:.4f} - Test accuracy: {test_accuracy * 100:.2f}%")
+        return test_loss, test_accuracy
